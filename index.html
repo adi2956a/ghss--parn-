@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>अंकसूची शीट</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" defer></script>
+<style>
+:root{--bg:#f5f6f8;--card:#fff;--ink:#1c1f24;--mut:#6b7280;--line:#d9dde3;--pri:#2557d6;--pri2:#e8eefc;--bad:#d92d20;--ok:#16794c}
+*{box-sizing:border-box}
+body{margin:0;font-family:'Noto Sans Devanagari',system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:15px}
+button{font:inherit;cursor:pointer}
+.bar{position:sticky;top:0;z-index:20;background:var(--card);border-bottom:1px solid var(--line);padding:8px 10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.bar h1{font-size:16px;margin:0 6px 0 0}
+.btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 11px;font-size:14px}
+.btn.pri{background:var(--pri);border-color:var(--pri);color:#fff}
+.btn.del{color:var(--bad)}
+.btn:active{transform:scale(.97)}
+select{font:inherit;padding:7px;border-radius:8px;border:1px solid var(--line);max-width:100%;background:#fff}
+.sw{display:flex;align-items:center;gap:6px;font-size:14px;padding:0 4px}
+.sp{flex:1}
+main{max-width:900px;margin:0 auto;padding:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{background:var(--pri2);color:var(--pri);border-radius:20px;padding:4px 11px;font-size:13px}
+.tw{overflow:auto;max-height:70vh;border:1px solid var(--line);border-radius:10px;background:#fff}
+table.t{border-collapse:collapse;width:100%;min-width:760px}
+.c-w{font-size:12.5px;padding:0 4px!important;min-width:110px}
+table.t th{position:sticky;top:0;background:#3d4147;color:#fff;font-size:13px;padding:7px 4px;z-index:2}
+table.t td{border:1px solid var(--line);padding:0;text-align:center;height:38px}
+table.t td.roll{font-variant-numeric:tabular-nums;padding:0 6px;font-size:14px}
+table.t input{width:100%;height:100%;border:0;text-align:center;font:inherit;padding:6px 2px;background:transparent}
+table.t input:focus{outline:2px solid var(--pri);background:#fffbe6}
+table.t input.bad{background:#fde8e6;color:var(--bad)}
+.c-tot,.c-ac,.c-rm{font-weight:600;background:#fafbfc}
+.sumbox{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:560px){.sumbox{grid-template-columns:1fr}}
+table.s{border-collapse:collapse;width:100%}
+table.s th{background:#3d4147;color:#fff;padding:6px;font-size:13px}
+table.s td{border:1px solid var(--line);padding:5px 8px;text-align:center}
+table.s td.tot{background:#eef0f3;font-weight:700}
+table.s input{width:70px;border:1px solid var(--line);border-radius:6px;text-align:center;padding:3px;font:inherit}
+.empty{text-align:center;padding:50px 10px;color:var(--mut)}
+.empty .btn{margin-top:14px;font-size:16px;padding:11px 20px}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:50;padding:12px}
+#modal.on{display:flex}
+.box{background:#fff;border-radius:14px;padding:16px;width:100%;max-width:440px;max-height:92vh;overflow:auto}
+.box h2{margin:0 0 4px;font-size:18px}
+.box .q{font-size:17px;font-weight:600;margin:6px 0 12px}
+.box label{display:block;font-size:13px;color:var(--mut);margin:10px 0 3px}
+.box input[type=text],.box input[type=number],.box select{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;font:inherit}
+.opts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
+.opts.c1{grid-template-columns:1fr}
+.opt{padding:12px 4px;border:1.5px solid var(--line);border-radius:10px;background:#fff;font-size:15px}
+.opt.sel,.opt:hover{border-color:var(--pri);background:var(--pri2)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.foot{display:flex;gap:8px;justify-content:space-between;margin-top:16px}
+.prog{height:4px;background:var(--line);border-radius:4px;margin-bottom:10px}
+.prog i{display:block;height:100%;background:var(--pri);border-radius:4px}
+.hint{font-size:12.5px;color:var(--mut);margin-top:6px}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:9px 16px;border-radius:20px;font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:99}
+#toast.on{opacity:1}
+
+/* ---- printable sheet (print + pdf) ---- */
+#printArea{display:none}
+.sh{font-family:'Noto Sans Devanagari',Arial,sans-serif;color:#000;font-size:11.5px;background:#fff}
+.sh .ttl{background:#555;color:#fff;text-align:center;font-weight:700;font-size:17px;padding:5px}
+.sh .sch{text-align:center;font-weight:700;font-size:13px;margin-bottom:3px}
+.sh table{border-collapse:collapse;width:100%}
+.sh td,.sh th{border:1px solid #333;text-align:center;padding:2px 3px;height:6.1mm}
+.sh th{background:#555;color:#fff;font-weight:700}
+.sh .inf td{height:7mm;font-weight:600}
+.sh .bot{display:flex;gap:16px;align-items:flex-start;margin-top:10px;page-break-inside:avoid}
+.sh .bot .sm{width:62%}
+.sh .sg{flex:1;text-align:center;padding-top:36px}
+.sh .sg div{border-top:1px solid #333;display:inline-block;padding:2px 10px}
+.sh .sm table{margin:0}
+.sh .sm .half{display:flex;gap:6px}
+.sh .sm .half>table{flex:1}
+.sh tr{page-break-inside:avoid}
+.sh thead{display:table-header-group}
+@page{size:A4;margin:9mm}
+@media print{
+  body{background:#fff}
+  body>*:not(#printArea){display:none!important}
+  #printArea{display:block}
+}
+</style>
+</head>
+<body>
+
+<div class="bar" id="bar"></div>
+<main id="main"></main>
+<div id="modal"><div class="box" id="box"></div></div>
+<div id="printArea"></div>
+<div id="toast"></div>
+
+<script>
+/* ================= डेटा ================= */
+const LS='marksheet.v1';
+const DEF_AC=[{g:'A+',min:90},{g:'A',min:75},{g:'B',min:60},{g:'C',min:45},{g:'D',min:33},{g:'E1',min:20,fail:1},{g:'E2',min:0,fail:1}];
+const DEF_RM=[{g:'A+',min:90},{g:'A',min:75},{g:'B',min:60},{g:'C',min:33},{g:'D',min:0,fail:1}];
+const EXAMS={q:'त्रैमासिक',h:'अर्धवार्षिक',a:'वार्षिक'};
+const clone=o=>JSON.parse(JSON.stringify(o));
+function defState(){return{sheets:[],active:null,settings:{school:'',evaluator:'',autofill:true,ac:clone(DEF_AC),rm:clone(DEF_RM)}}}
+function load(){try{const x=JSON.parse(localStorage.getItem(LS));if(x&&x.sheets){x.settings=Object.assign(defState().settings,x.settings||{});return x}}catch(e){}return defState()}
+let S=load();
+let saveT;function save(){clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){toast('⚠ सेव नहीं हो पाया')}},200)}
+function saveNow(){clearTimeout(saveT);try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}}
+window.addEventListener('pagehide',saveNow);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)saveNow()});
+
+/* ================= सहायक ================= */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cur=()=>S.sheets.find(s=>s.id===S.active);
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2200)}
+function acYear(){const d=new Date(),y=d.getFullYear();return d.getMonth()>=3?`${y}-${String(y+1).slice(2)}`:`${y-1}-${String(y).slice(2)}`}
+function mkRolls(first,n){let b;try{b=BigInt(String(first).trim())}catch(e){b=1n}const len=String(first).trim().length;const o=[];for(let i=0;i<n;i++)o.push((b+BigInt(i)).toString().padStart(len,'0'));return o}
+const fmt=v=>String(Math.round(v*100)/100);
+const sorted=l=>[...l].sort((a,b)=>b.min-a.min);
+function grade(list,pct){const l=sorted(list);for(const x of l)if(pct+1e-9>=x.min)return x.g;return l[l.length-1].g}
+const title=sh=>`${EXAMS[sh.exam]||''} परीक्षा ${sh.year}`;
+
+/* ================= अंक शब्दों में ================= */
+const HW=['शून्य','एक','दो','तीन','चार','पाँच','छह','सात','आठ','नौ','दस','ग्यारह','बारह','तेरह','चौदह','पंद्रह','सोलह','सत्रह','अठारह','उन्नीस','बीस','इक्कीस','बाईस','तेईस','चौबीस','पच्चीस','छब्बीस','सत्ताईस','अट्ठाईस','उनतीस','तीस','इकतीस','बत्तीस','तैंतीस','चौंतीस','पैंतीस','छत्तीस','सैंतीस','अड़तीस','उनतालीस','चालीस','इकतालीस','बयालीस','तैंतालीस','चौवालीस','पैंतालीस','छियालीस','सैंतालीस','अड़तालीस','उनचास','पचास','इक्यावन','बावन','तिरपन','चौवन','पचपन','छप्पन','सत्तावन','अट्ठावन','उनसठ','साठ','इकसठ','बासठ','तिरसठ','चौंसठ','पैंसठ','छियासठ','सड़सठ','अड़सठ','उनहत्तर','सत्तर','इकहत्तर','बहत्तर','तिहत्तर','चौहत्तर','पचहत्तर','छिहत्तर','सतहत्तर','अठहत्तर','उनासी','अस्सी','इक्यासी','बयासी','तिरासी','चौरासी','पचासी','छियासी','सत्तासी','अट्ठासी','नवासी','नब्बे','इक्यानवे','बानवे','तिरानवे','चौरानवे','पंचानवे','छियानवे','सत्तानवे','अट्ठानवे','निन्यानवे'];
+function intWords(n){
+  if(n<100)return HW[n];
+  if(n<1000){const h=Math.floor(n/100),r=n%100;return HW[h]+' सौ'+(r?' '+HW[r]:'')}
+  const k=Math.floor(n/1000),r=n%1000;return intWords(k)+' हज़ार'+(r?' '+intWords(r):'');
+}
+function wordsHi(v){
+  const s=String(v).trim();if(s===''||isNaN(Number(s)))return'';
+  const [i,d]=s.split('.');
+  let out=intWords(parseInt(i,10));
+  if(d)out+=' दशमलव '+d.split('').map(x=>HW[+x]).join(' ');
+  return out;
+}
+
+/* ================= गणना ================= */
+function calc(sh,i){
+  const m=sh.marks[i]||{};
+  if(!S.settings.autofill)return{tot:m.tot||'',ac:m.ac||'',rm:m.rm||''};
+  const t=(m.t||'').trim(),p=(m.p||'').trim();
+  if(/^a/i.test(t))return{tot:'',ac:'Abst',rm:'Abst'};
+  if(t===''&&p==='')return{tot:'',ac:'',rm:''};
+  const tot=(parseFloat(t)||0)+(parseFloat(p)||0);
+  const max=(+sh.maxT||0)+(+sh.maxP||0);
+  const pct=max?tot/max*100:0;
+  return{tot:fmt(tot),ac:grade(S.settings.ac,pct),rm:grade(S.settings.rm,pct)};
+}
+function sumData(sh){
+  const keys=k=>['Abst',...S.settings[k].map(x=>x.g)];
+  const d={ac:{},rm:{}};
+  ['ac','rm'].forEach(k=>keys(k).forEach(g=>d[k][g]=0));
+  if(S.settings.autofill){
+    sh.rolls.forEach((_,i)=>{const c=calc(sh,i);['ac','rm'].forEach(k=>{if(c[k]&&c[k] in d[k])d[k][c[k]]++})});
+  }else{
+    const s=sh.sum||{};['ac','rm'].forEach(k=>keys(k).forEach(g=>d[k][g]=(s[k]&&s[k][g])||''));
+  }
+  return d;
+}
+const total=o=>Object.values(o).reduce((a,v)=>a+(+v||0),0);
+function sumHTML(sh,edit){
+  const d=sumData(sh),man=!S.settings.autofill;
+  const mk=k=>{
+    const rows=[{g:'Abst',label:'Abst'},...S.settings[k].map(x=>({g:x.g,label:x.g+(x.fail?' (Fail)':'')}))];
+    return `<table class="s"><thead><tr><th>ग्रेड ${k==='ac'?'A.C':'R.MSA'}</th><th>विद्यार्थियों की संख्या</th></tr></thead><tbody>`+
+      rows.map(r=>`<tr><td>${esc(r.label)}</td><td>${edit&&man?`<input data-sum="${k}|${esc(r.g)}" inputmode="numeric" value="${esc(d[k][r.g])}">`:esc(d[k][r.g])}</td></tr>`).join('')+
+      `<tr><td class="tot">कुल</td><td class="tot" data-tot="${k}">${total(d[k])}</td></tr></tbody></table>`;
+  };
+  return mk('ac')+mk('rm');
+}
+
+/* ================= स्क्रीन ================= */
+function renderBar(){
+  const opts=S.sheets.map(s=>`<option value="${s.id}" ${s.id===S.active?'selected':''}>${esc(s.name)}</option>`).join('');
+  $('#bar').innerHTML=`<h1>📋 अंकसूची</h1>
+   ${S.sheets.length?`<select id="sel">${opts}</select>`:''}
+   <button class="btn pri" onclick="openWizard()">＋ नई शीट</button>
+   ${S.sheets.length?`<button class="btn" onclick="editSheet()">✎ बदलें</button>
+   <button class="btn" onclick="dupSheet()">⧉ कॉपी</button>
+   <button class="btn del" onclick="delSheet()">🗑</button>`:''}
+   <span class="sp"></span>
+   <label class="sw"><input type="checkbox" id="af" ${S.settings.autofill?'checked':''}> ऑटो-फिल</label>
+   <button class="btn" onclick="openSettings()">⚙ सेटिंग</button>
+   ${S.sheets.length?`<button class="btn pri" onclick="makePDF()">⬇ PDF</button><button class="btn" onclick="doPrint()">🖨 प्रिंट</button>`:''}`;
+  const sel=$('#sel');if(sel)sel.onchange=e=>{S.active=e.target.value;save();render()};
+  $('#af').onchange=e=>{S.settings.autofill=e.target.checked;save();render();toast(e.target.checked?'ऑटो-फिल चालू':'ऑटो-फिल बंद — योग, ग्रेड व गोशवारा हाथ से भरें')};
+}
+function rowHTML(sh,i){
+  const m=sh.marks[i]||{},c=calc(sh,i),af=S.settings.autofill;
+  const inp=(f,v)=>`<input data-f="${f}" value="${esc(v)}" inputmode="${f==='ac'||f==='rm'?'text':'decimal'}" autocomplete="off">`;
+  return `<tr data-i="${i}"><td>${i+1}</td><td class="roll">${esc(sh.rolls[i])}</td>
+  <td>${inp('t',m.t||'')}</td>
+  <td>${+sh.maxP>0?inp('p',m.p||''):'—'}</td>
+  <td class="c-tot">${af?esc(c.tot):inp('tot',m.tot||'')}</td>
+  <td class="c-w">${esc(wordsHi(c.tot))}</td>
+  <td class="c-ac">${af?esc(c.ac):inp('ac',m.ac||'')}</td>
+  <td class="c-rm">${af?esc(c.rm):inp('rm',m.rm||'')}</td></tr>`;
+}
+function render(){
+  renderBar();
+  const sh=cur(),m=$('#main');
+  if(!sh){m.innerHTML=`<div class="empty"><div style="font-size:44px">📄</div><p>अभी कोई शीट नहीं है।<br>नीचे बटन से अपनी पहली अंकसूची बनाएं।</p><button class="btn pri" onclick="openWizard()">＋ पहली शीट बनाएं</button></div>`;return}
+  m.innerHTML=`<div class="card"><div class="chips">
+    <span class="chip">कक्षा: ${esc(sh.cls)}</span><span class="chip">विषय: ${esc(sh.subject)}</span>
+    <span class="chip">${esc(title(sh))}</span>
+    <span class="chip">पूर्णांक: सै. ${esc(sh.maxT)} + प्रा. ${esc(sh.maxP)}</span>
+    <span class="chip">${sh.rolls.length} विद्यार्थी</span></div>
+    <div class="hint">अंक भरें — Enter दबाने पर नीचे वाली पंक्ति में जाएगा। अनुपस्थित हो तो सैद्धांतिक में <b>A</b> लिखें। डेटा इसी फोन/कंप्यूटर में अपने-आप सेव होता है।</div></div>
+   <div class="tw"><table class="t"><thead><tr><th>क्र.</th><th>अनुक्रमांक</th><th>सैद्धांतिक<br><small>/${esc(sh.maxT)}</small></th><th>प्रायोगिक/प्रोजेक्ट<br><small>/${esc(sh.maxP)}</small></th><th>योग</th><th>शब्दों में</th><th>ग्रेड A.C</th><th>ग्रेड R.MSA</th></tr></thead>
+   <tbody id="tb">${sh.rolls.map((_,i)=>rowHTML(sh,i)).join('')}</tbody></table></div>
+   <h3 style="margin:16px 2px 6px">गोशवारा</h3><div class="sumbox" id="sumBox">${sumHTML(sh,true)}</div>`;
+  sh.rolls.forEach((_,i)=>{const tr=document.querySelector(`#tb tr[data-i="${i}"]`);tr.querySelectorAll('input[data-f]').forEach(x=>flag(x,sh))});
+}
+function flag(inp,sh){
+  const f=inp.dataset.f,v=inp.value.trim();if(f!=='t'&&f!=='p'){return}
+  const max=f==='t'?+sh.maxT:+sh.maxP;
+  let bad=false;
+  if(v!==''){if(f==='t'&&/^a/i.test(v))bad=false;else{const n=Number(v);bad=isNaN(n)||n<0||n>max}}
+  inp.classList.toggle('bad',bad);
+}
+document.addEventListener('input',e=>{
+  const t=e.target,sh=cur();if(!sh)return;
+  if(t.dataset.f){
+    const tr=t.closest('tr'),i=+tr.dataset.i;
+    (sh.marks[i]=sh.marks[i]||{})[t.dataset.f]=t.value;
+    flag(t,sh);
+    if(S.settings.autofill){
+      const c=calc(sh,i);
+      tr.querySelector('.c-tot').textContent=c.tot;tr.querySelector('.c-ac').textContent=c.ac;tr.querySelector('.c-rm').textContent=c.rm;
+      tr.querySelector('.c-w').textContent=wordsHi(c.tot);
+      $('#sumBox').innerHTML=sumHTML(sh,true);
+    }else if(t.dataset.f==='tot'){
+      tr.querySelector('.c-w').textContent=wordsHi(t.value);
+    }
+    save();
+  }else if(t.dataset.sum){
+    const[k,g]=t.dataset.sum.split('|');
+    sh.sum=sh.sum||{ac:{},rm:{}};sh.sum[k]=sh.sum[k]||{};sh.sum[k][g]=t.value;
+    ['ac','rm'].forEach(kk=>{const el=document.querySelector(`[data-tot="${kk}"]`);if(el)el.textContent=total(sh.sum[kk]||{})});
+    save();
+  }
+});
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Enter'||!e.target.dataset.f)return;
+  e.preventDefault();
+  const tr=e.target.closest('tr'),nx=tr.nextElementSibling;
+  if(nx){const n=nx.querySelector(`input[data-f="${e.target.dataset.f}"]`);if(n){n.focus();n.select()}}
+});
+
+/* ================= मोडल ================= */
+function openModal(h){$('#box').innerHTML=h;$('#modal').classList.add('on')}
+function closeModal(){$('#modal').classList.remove('on')}
+$('#modal').addEventListener('mousedown',e=>{if(e.target.id==='modal'&&!window.W)closeModal()});
+
+/* ---- नई शीट: सवाल-जवाब विज़ार्ड ---- */
+let W=null;
+function openWizard(base){
+  window.W=W={step:0,d:Object.assign({cls:'',subject:'',exam:'q',maxT:'100',maxP:'0',first:'',n:''},base||{})};
+  wizard();
+}
+const STEPS=6;
+function wizard(){
+  const d=W.d,s=W.step;
+  const prog=`<div class="prog"><i style="width:${(s+1)/STEPS*100}%"></i></div>`;
+  let body='';
+  if(s===0){
+    body=`<div class="q">1. किस कक्षा की शीट है?</div><div class="opts">${[1,2,3,4,5,6,7,8,9,10,11,12].map(c=>`<button class="opt ${d.cls==c?'sel':''}" onclick="W.d.cls='${c}';W.step++;wizard()">${c}</button>`).join('')}</div>
+    <input type="text" id="wi" placeholder="या खुद लिखें (जैसे 8-A)" value="${esc(d.cls)}">`;
+  }else if(s===1){
+    const subs=['हिंदी','अंग्रेजी','गणित','विज्ञान','सामाजिक विज्ञान','संस्कृत','पर्यावरण','कंप्यूटर'];
+    body=`<div class="q">2. कौन सा विषय?</div><div class="opts" style="grid-template-columns:1fr 1fr">${subs.map(c=>`<button class="opt ${d.subject==c?'sel':''}" onclick="document.getElementById('wi').value='${c}';W.d.subject='${c}'">${c}</button>`).join('')}</div>
+    <input type="text" id="wi" placeholder="या खुद लिखें" value="${esc(d.subject)}">`;
+  }else if(s===2){
+    body=`<div class="q">3. कौन सी परीक्षा?</div><div class="opts c1">${Object.entries(EXAMS).map(([k,v])=>`<button class="opt ${d.exam===k?'sel':''}" onclick="W.d.exam='${k}';W.step++;wizard()">${v}</button>`).join('')}</div>`;
+  }else if(s===3){
+    body=`<div class="q">4. पूर्णांक (कुल अंक) कितना है?</div>
+    <div class="opts" style="grid-template-columns:1fr 1fr">${[['100','0'],['80','20'],['70','30'],['50','0']].map(([a,b])=>`<button class="opt" onclick="W.d.maxT='${a}';W.d.maxP='${b}';wizard()">${a} + ${b}</button>`).join('')}</div>
+    <div class="row2"><div><label>सैद्धांतिक</label><input type="number" id="wi" value="${esc(d.maxT)}"></div><div><label>प्रायोगिक/प्रोजेक्ट (नहीं है तो 0)</label><input type="number" id="wi2" value="${esc(d.maxP)}"></div></div>`;
+  }else if(s===4){
+    body=`<div class="q">5. पहला अनुक्रमांक (Roll No.) क्या है?</div><input type="text" id="wi" inputmode="numeric" placeholder="जैसे 127441014001" value="${esc(d.first)}"><div class="hint">बाकी अनुक्रमांक अपने-आप 1-1 बढ़ते जाएंगे।</div>`;
+  }else{
+    const last=d.first&&+d.n>0?mkRolls(d.first,+d.n).pop():'';
+    body=`<div class="q">6. कुल कितने विद्यार्थी हैं?</div><input type="number" id="wi" inputmode="numeric" placeholder="जैसे 68" value="${esc(d.n)}" oninput="W.d.n=this.value;document.getElementById('lr').textContent=(this.value>0&&W.d.first)?'अंतिम अनुक्रमांक: '+mkRolls(W.d.first,+this.value).pop():''"><div class="hint" id="lr">${last?'अंतिम अनुक्रमांक: '+last:''}</div>`;
+  }
+  openModal(`<h2>नई शीट बनाएं</h2>${prog}${body}
+   <div class="foot"><button class="btn" onclick="${s?'wBack()':'closeModal();W=null'}">${s?'← पीछे':'रद्द करें'}</button>
+   ${s===2?'':`<button class="btn pri" onclick="wNext()">${s===STEPS-1?'✔ शीट बनाएं':'आगे →'}</button>`}</div>`);
+  const w=$('#wi');if(w&&s!==0&&s!==1)w.focus();
+}
+function wBack(){wRead();W.step--;wizard()}
+function wRead(){
+  const s=W.step,v=($('#wi')||{}).value;
+  if(s===0||s===1){W.d[s===0?'cls':'subject']=(v||'').trim()}
+  if(s===3){W.d.maxT=v;W.d.maxP=($('#wi2')||{}).value||'0'}
+  if(s===4)W.d.first=(v||'').trim();
+  if(s===5)W.d.n=v;
+}
+function wNext(){
+  wRead();const d=W.d,s=W.step;
+  if(s===0&&!d.cls)return toast('कक्षा चुनें');
+  if(s===1&&!d.subject)return toast('विषय लिखें');
+  if(s===3&&(!(+d.maxT>0)||+d.maxP<0))return toast('सही पूर्णांक भरें');
+  if(s===4&&!/^\d+$/.test(d.first))return toast('अनुक्रमांक केवल अंकों में लिखें');
+  if(s===5){
+    const n=Math.floor(+d.n);if(!(n>0&&n<=500))return toast('1 से 500 के बीच संख्या लिखें');
+    const sh={id:uid(),name:`कक्षा ${d.cls} – ${d.subject} – ${EXAMS[d.exam]}`,cls:d.cls,subject:d.subject,exam:d.exam,year:acYear(),maxT:d.maxT,maxP:d.maxP,first:d.first,rolls:mkRolls(d.first,n),marks:{},sum:{ac:{},rm:{}}};
+    S.sheets.push(sh);S.active=sh.id;saveNow();W=null;window.W=null;closeModal();render();toast('शीट तैयार ✔');return;
+  }
+  W.step++;wizard();
+}
+
+/* ---- शीट बदलें / कॉपी / हटाएं ---- */
+function editSheet(){
+  const sh=cur();
+  openModal(`<h2>शीट की जानकारी बदलें</h2>
+  <label>शीट का नाम</label><input type="text" id="e_name" value="${esc(sh.name)}">
+  <div class="row2"><div><label>कक्षा</label><input type="text" id="e_cls" value="${esc(sh.cls)}"></div><div><label>विषय</label><input type="text" id="e_sub" value="${esc(sh.subject)}"></div></div>
+  <div class="row2"><div><label>परीक्षा</label><select id="e_ex">${Object.entries(EXAMS).map(([k,v])=>`<option value="${k}" ${sh.exam===k?'selected':''}>${v}</option>`).join('')}</select></div><div><label>सत्र</label><input type="text" id="e_yr" value="${esc(sh.year)}"></div></div>
+  <div class="row2"><div><label>पूर्णांक सैद्धांतिक</label><input type="number" id="e_mt" value="${esc(sh.maxT)}"></div><div><label>पूर्णांक प्रायोगिक</label><input type="number" id="e_mp" value="${esc(sh.maxP)}"></div></div>
+  <div class="row2"><div><label>पहला अनुक्रमांक</label><input type="text" id="e_first" value="${esc(sh.first)}"></div><div><label>कुल विद्यार्थी</label><input type="number" id="e_n" value="${sh.rolls.length}"></div></div>
+  <div class="foot"><button class="btn" onclick="closeModal()">रद्द करें</button><button class="btn pri" onclick="saveEdit()">सेव करें</button></div>`);
+}
+function saveEdit(){
+  const sh=cur(),g=id=>$('#'+id).value.trim();
+  if(!/^\d+$/.test(g('e_first')))return toast('अनुक्रमांक केवल अंकों में लिखें');
+  const n=Math.floor(+g('e_n'));if(!(n>0&&n<=500))return toast('विद्यार्थी संख्या सही लिखें');
+  Object.assign(sh,{name:g('e_name')||sh.name,cls:g('e_cls'),subject:g('e_sub'),exam:g('e_ex'),year:g('e_yr'),maxT:g('e_mt'),maxP:g('e_mp'),first:g('e_first'),rolls:mkRolls(g('e_first'),n)});
+  saveNow();closeModal();render();toast('सेव हो गया');
+}
+function dupSheet(){
+  const sh=cur();const sub=prompt('नई शीट किस विषय की है? (कक्षा, परीक्षा, अनुक्रमांक वही रहेंगे)','');
+  if(!sub)return;
+  const c=clone(sh);c.id=uid();c.subject=sub.trim();c.name=`कक्षा ${c.cls} – ${c.subject} – ${EXAMS[c.exam]}`;c.marks={};c.sum={ac:{},rm:{}};
+  S.sheets.push(c);S.active=c.id;saveNow();render();toast('नई शीट बन गई');
+}
+function delSheet(){
+  const sh=cur();if(!confirm(`"${sh.name}" हमेशा के लिए हटाएं?`))return;
+  S.sheets=S.sheets.filter(x=>x.id!==sh.id);S.active=S.sheets.length?S.sheets[0].id:null;saveNow();render();
+}
+
+/* ---- सेटिंग ---- */
+function openSettings(){
+  const st=S.settings;
+  const g=(k,l)=>`<table class="s" style="margin-bottom:6px"><thead><tr><th colspan="2">${l}</th></tr></thead><tbody>${sorted(st[k]).map(x=>`<tr><td>${esc(x.g)}${x.fail?' (Fail)':''}</td><td>कम से कम <input data-g="${k}|${esc(x.g)}" type="number" step="any" value="${x.min}" ${x.min===0&&sorted(st[k]).slice(-1)[0].g===x.g?'disabled':''} style="width:64px"> %</td></tr>`).join('')}</tbody></table>`;
+  openModal(`<h2>⚙ सेटिंग</h2>
+  <label>स्कूल का नाम (PDF/प्रिंट के ऊपर छपेगा)</label><input type="text" id="s_sch" value="${esc(st.school)}">
+  <label>मूल्यांकनकर्ता का नाम (हस्ताक्षर के नीचे)</label><input type="text" id="s_ev" value="${esc(st.evaluator)}">
+  <label class="sw" style="margin-top:12px;color:var(--ink);font-size:14px"><input type="checkbox" id="s_af" ${st.autofill?'checked':''}> ऑटो-फिल चालू (योग, ग्रेड और गोशवारा अपने-आप)</label>
+  <div class="hint" style="margin-bottom:10px">नीचे प्रतिशत के हिसाब से ग्रेड तय होते हैं। अपने नियम के अनुसार जाँच/बदल लें।</div>
+  ${g('ac','ग्रेड A.C')}${g('rm','ग्रेड R.MSA')}
+  <div class="foot" style="flex-wrap:wrap"><button class="btn" onclick="resetGrades()">ग्रेड डिफ़ॉल्ट</button><span class="sp"></span><button class="btn" onclick="closeModal()">रद्द</button><button class="btn pri" onclick="saveSettings()">सेव</button></div>
+  <hr style="margin:16px 0;border:0;border-top:1px solid var(--line)">
+  <label>बैकअप (डेटा दूसरे फोन/कंप्यूटर पर ले जाने के लिए)</label>
+  <div class="chips"><button class="btn" onclick="exportData()">⬇ बैकअप फ़ाइल</button><label class="btn" style="margin:0;color:var(--ink);font-size:14px">⬆ बैकअप खोलें<input type="file" accept=".json" hidden onchange="importData(this.files[0])"></label></div>`);
+}
+function saveSettings(){
+  const st=S.settings;
+  st.school=$('#s_sch').value.trim();st.evaluator=$('#s_ev').value.trim();st.autofill=$('#s_af').checked;
+  document.querySelectorAll('[data-g]').forEach(i=>{const[k,g]=i.dataset.g.split('|');const x=st[k].find(y=>y.g===g);if(x&&i.value!==''&&!i.disabled)x.min=+i.value});
+  saveNow();closeModal();render();toast('सेटिंग सेव हो गई');
+}
+function resetGrades(){if(!confirm('ग्रेड के प्रतिशत डिफ़ॉल्ट पर लौटाएं?'))return;S.settings.ac=clone(DEF_AC);S.settings.rm=clone(DEF_RM);saveNow();openSettings()}
+function exportData(){
+  const b=new Blob([JSON.stringify(S)],{type:'application/json'});const a=document.createElement('a');
+  a.href=URL.createObjectURL(b);a.download='marksheet-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();
+}
+function importData(f){
+  if(!f)return;const r=new FileReader();
+  r.onload=()=>{try{const x=JSON.parse(r.result);if(!x.sheets)throw 0;if(!confirm('मौजूदा डेटा बदल जाएगा। आगे बढ़ें?'))return;S=x;S.settings=Object.assign(defState().settings,S.settings||{});saveNow();closeModal();render();toast('बैकअप खुल गया ✔')}catch(e){toast('गलत फ़ाइल')}};
+  r.readAsText(f);
+}
+
+/* ================= प्रिंट / PDF ================= */
+function sheetHTML(sh){
+  const st=S.settings,hasP=+sh.maxP>0;
+  const rows=sh.rolls.map((r,i)=>{const m=sh.marks[i]||{},c=calc(sh,i);
+    return `<tr><td style="width:9%">${i+1}</td><td style="width:19%">${esc(r)}</td><td>${esc(m.t||'')}</td><td>${hasP?esc(m.p||''):''}</td><td>${esc(c.tot)}</td><td style="font-size:9.5px;line-height:1.15;width:19%">${esc(wordsHi(c.tot))}</td><td>${esc(c.ac)}</td><td>${esc(c.rm)}</td></tr>`}).join('');
+  const tot=(+sh.maxT||0)+(+sh.maxP||0);
+  return `<div class="sh">
+   ${st.school?`<div class="sch">${esc(st.school)}</div>`:''}
+   <div class="ttl">${esc(title(sh))}</div>
+   <table class="inf" style="margin-top:3px"><tr><td style="width:10%">कक्षा</td><td style="width:20%">${esc(sh.cls)}</td><td style="width:10%">विषय</td><td style="width:25%">${esc(sh.subject)}</td><td style="width:10%">पूर्णांक</td><td>सै. ${esc(sh.maxT)} + प्रा. ${esc(sh.maxP)} = ${tot}</td></tr></table>
+   <table style="margin-top:3px"><thead><tr><th>क्रमांक</th><th>अनुक्रमांक</th><th>सैद्धांतिक<br>/${esc(sh.maxT)}</th><th>प्रायोगिक/प्रोजेक्ट<br>/${esc(sh.maxP)}</th><th>योग<br>/${tot}</th><th>शब्दों में</th><th>ग्रेड A.C</th><th>ग्रेड R.MSA</th></tr></thead><tbody>${rows}</tbody></table>
+   <div class="bot"><div class="sm"><div style="font-weight:700;margin-bottom:2px">गोशवारा</div><div class="half">${sumHTML(sh,false)}</div></div>
+   <div class="sg"><div>मूल्यांकनकर्ता हस्ताक्षर</div>${st.evaluator?`<p style="margin:6px 0 0">${esc(st.evaluator)}</p>`:''}</div></div></div>`;
+}
+function doPrint(){const sh=cur();if(!sh)return;$('#printArea').innerHTML=sheetHTML(sh);setTimeout(()=>window.print(),80)}
+async function makePDF(){
+  const sh=cur();if(!sh)return;
+  if(!window.html2pdf){toast('PDF टूल लोड नहीं हुआ। प्रिंट खुल रहा है — "Save as PDF" चुनें');return doPrint()}
+  toast('PDF बन रही है…');
+  const el=document.createElement('div');el.style.cssText='width:190mm;background:#fff';el.innerHTML=sheetHTML(sh);
+  try{
+    await html2pdf().set({margin:[9,10,9,10],filename:sh.name.replace(/[\\/:*?"<>|]/g,'')+'.pdf',image:{type:'jpeg',quality:.98},html2canvas:{scale:2,useCORS:true},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},pagebreak:{mode:['css','legacy'],avoid:['tr','.bot']}}).from(el).save();
+    toast('PDF डाउनलोड हो गई ✔');
+  }catch(e){toast('PDF में दिक्कत — प्रिंट से सेव करें');doPrint()}
+}
+
+render();
+</script>
+</body>
+</html>
